@@ -1,0 +1,826 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>和真へのお礼ゲーム</title>
+  <style>
+    :root {
+      --bg1: #fff4f1;
+      --bg2: #ffe7ee;
+      --card: rgba(255,255,255,0.78);
+      --border: rgba(255,255,255,0.8);
+      --text: #2d2d34;
+      --muted: #666;
+      --accent: #ff5f87;
+      --accent2: #ffb44d;
+      --shadow: 0 16px 40px rgba(0,0,0,0.14);
+    }
+
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic", sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at top left, #fffdf8 0%, transparent 30%),
+        radial-gradient(circle at top right, #ffe0ea 0%, transparent 30%),
+        linear-gradient(180deg, var(--bg1), var(--bg2));
+      overflow-x: hidden;
+      overflow-y: auto;
+    }
+
+    .wrap {
+      max-width: 460px;
+      min-height: 100dvh;
+      margin: 0 auto;
+      padding: max(14px, env(safe-area-inset-top)) 14px max(14px, env(safe-area-inset-bottom));
+      display: grid;
+      grid-template-rows: auto auto 1fr auto;
+      gap: 10px;
+    }
+
+    .glass {
+      background: var(--card);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-radius: 22px;
+      box-shadow: var(--shadow);
+    }
+
+    .topbar {
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .title {
+      line-height: 1.15;
+    }
+    .title h1 {
+      margin: 0;
+      font-size: 20px;
+      letter-spacing: 0.02em;
+    }
+    .title p {
+      margin: 4px 0 0;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .badge {
+      min-width: 92px;
+      text-align: center;
+      padding: 10px 12px;
+      border-radius: 16px;
+      background: linear-gradient(135deg, rgba(255,95,135,.14), rgba(255,180,77,.18));
+      font-weight: 800;
+      font-size: 14px;
+    }
+
+    .mission {
+      padding: 12px 16px;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 10px;
+      align-items: center;
+    }
+    .mission .text {
+      font-size: 13px;
+      line-height: 1.6;
+      color: #444;
+    }
+    .items-need {
+      display: flex;
+      gap: 8px;
+      font-size: 22px;
+    }
+
+    .game-shell {
+      position: relative;
+      overflow: hidden;
+      border-radius: 28px;
+      border: 1px solid rgba(255,255,255,0.8);
+      box-shadow: var(--shadow);
+      background:
+        linear-gradient(180deg, rgba(255,255,255,0.35), rgba(255,255,255,0.14)),
+        linear-gradient(180deg, #fffaf0 0%, #ffece6 55%, #ffe2ea 100%);
+      min-height: 0;
+    }
+
+    #gameArea {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      touch-action: none;
+    }
+
+    .k-flag {
+      position: absolute;
+      inset: 0;
+      opacity: 0.06;
+      pointer-events: none;
+      background:
+        radial-gradient(circle at 50% 44%, #ef5d6d 0 30px, transparent 31px),
+        radial-gradient(circle at 50% 56%, #4c6fff 0 30px, transparent 31px);
+      filter: blur(1px);
+    }
+
+    .lane-text {
+      position: absolute;
+      top: 14px;
+      left: 0;
+      right: 0;
+      text-align: center;
+      font-size: 13px;
+      font-weight: 700;
+      color: rgba(60,60,70,0.6);
+      letter-spacing: 0.08em;
+      pointer-events: none;
+    }
+
+    .player {
+      position: absolute;
+      bottom: 8px;
+      width: 72px;
+      height: 72px;
+      display: grid;
+      place-items: center;
+      font-size: 44px;
+      user-select: none;
+      transition: transform 0.08s ease;
+      z-index: 12;
+      filter: drop-shadow(0 6px 8px rgba(0,0,0,.15));
+    }
+
+    .player-label {
+      position: absolute;
+      bottom: 4px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 10px;
+      font-weight: 800;
+      color: #555;
+      background: rgba(255,255,255,.75);
+      padding: 4px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .item {
+      position: absolute;
+      width: 58px;
+      height: 58px;
+      display: grid;
+      place-items: center;
+      font-size: 40px;
+      user-select: none;
+      z-index: 4;
+      filter: drop-shadow(0 8px 8px rgba(0,0,0,0.14));
+    }
+
+    .pop {
+      position: absolute;
+      font-weight: 900;
+      font-size: 20px;
+      color: #ff4f7e;
+      pointer-events: none;
+      z-index: 9;
+      animation: rise 700ms ease-out forwards;
+      text-shadow: 0 2px 6px rgba(255,255,255,.7);
+    }
+    @keyframes rise {
+      from { opacity: 1; transform: translateY(0) scale(0.95); }
+      to { opacity: 0; transform: translateY(-34px) scale(1.08); }
+    }
+
+    .confetti {
+      position: absolute;
+      width: 10px;
+      height: 14px;
+      border-radius: 3px;
+      pointer-events: none;
+      z-index: 11;
+      opacity: 0.95;
+      animation: fall 1200ms linear forwards;
+    }
+    @keyframes fall {
+      to {
+        transform: translate3d(var(--dx), 120vh, 0) rotate(780deg);
+        opacity: 0;
+      }
+    }
+
+    .hud {
+      position: absolute;
+      left: 12px;
+      right: 12px;
+      bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      z-index: 6;
+    }
+
+    .hud-card {
+      padding: 10px 12px;
+      border-radius: 16px;
+      background: rgba(255,255,255,0.72);
+      backdrop-filter: blur(6px);
+      font-size: 13px;
+      font-weight: 700;
+      box-shadow: 0 8px 18px rgba(0,0,0,.08);
+    }
+
+    .controls {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 10px;
+      margin-top: 0;
+    }
+
+    button {
+      appearance: none;
+      border: 0;
+      border-radius: 18px;
+      padding: 14px 12px;
+      font-size: 16px;
+      font-weight: 800;
+      color: #fff;
+      cursor: pointer;
+      background: linear-gradient(135deg, var(--accent), #ff7c5d);
+      box-shadow: 0 10px 20px rgba(255,95,135,.28);
+    }
+    button.secondary {
+      background: linear-gradient(135deg, #7077ff, #5ab7ff);
+      box-shadow: 0 10px 20px rgba(90,183,255,.24);
+    }
+    button.ghost {
+      background: linear-gradient(135deg, #a79cff, #8a7cff);
+      box-shadow: 0 10px 20px rgba(138,124,255,.2);
+    }
+    button:active { transform: translateY(1px) scale(0.99); }
+
+    .overlay {
+      position: absolute;
+      inset: 0;
+      display: none;
+      place-items: start center;
+      z-index: 20;
+      padding: 12px;
+      overflow-y: auto;
+      background: rgba(255, 245, 247, 0.46);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+    }
+    .overlay.show { display: grid; }
+
+    .panel {
+      width: 100%;
+      max-width: 390px;
+      margin: auto 0;
+      padding: 18px 16px calc(18px + env(safe-area-inset-bottom));
+      border-radius: 24px;
+      background: rgba(255,255,255,.96);
+      border: 1px solid rgba(255,255,255,.9);
+      box-shadow: var(--shadow);
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-height: calc(100dvh - 24px);
+      overflow: auto;
+    }
+    .panel h2 {
+      margin: 4px 0 8px;
+      font-size: 26px;
+      line-height: 1.15;
+    }
+    .panel p {
+      margin: 0;
+      font-size: 14px;
+      line-height: 1.75;
+      color: #444;
+      white-space: pre-wrap;
+      text-align: left;
+    }
+    .panel .lead {
+      text-align: center;
+      color: #555;
+      margin-bottom: 14px;
+      font-size: 13px;
+    }
+    .panel .message {
+      max-height: none;
+      overflow: visible;
+      padding: 14px;
+      border-radius: 16px;
+      background: linear-gradient(180deg, #fff9fb, #fffef8);
+      border: 1px solid #ffe4ec;
+      flex: 0 0 auto;
+    }
+    .panel-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 6px;
+      position: sticky;
+      bottom: 0;
+      background: rgba(255,255,255,.96);
+      padding-top: 8px;
+      z-index: 2;
+    }
+    .panel-actions.single {
+      grid-template-columns: 1fr;
+    }
+
+    .tiny {
+      margin-top: 10px;
+      font-size: 11px;
+      color: #777;
+      line-height: 1.5;
+      text-align: center;
+    }
+
+
+    @media (max-height: 760px) {
+      .wrap {
+        grid-template-rows: auto auto minmax(280px, 1fr) auto;
+        gap: 8px;
+        padding-bottom: calc(max(14px, env(safe-area-inset-bottom)) + 8px);
+      }
+      .topbar { padding: 12px 14px; }
+      .mission { padding: 10px 14px; }
+      .title h1 { font-size: 18px; }
+      .title p, .mission .text, .hud-card, .tiny, .panel .lead, .panel p { font-size: 12px; }
+      .controls button { padding: 12px 10px; font-size: 14px; }
+      .panel {
+        max-height: min(86dvh, 620px);
+        overflow: auto;
+      }
+      .panel .message {
+        max-height: 34dvh;
+      }
+    }
+
+    @media (max-width: 390px), (max-height: 680px) {
+      .panel-actions {
+        grid-template-columns: 1fr;
+      }
+      .panel h2 { font-size: 22px; }
+    }
+
+    .floating-emoji {
+      position: absolute;
+      font-size: 22px;
+      opacity: .14;
+      animation: float 10s linear infinite;
+      pointer-events: none;
+    }
+    @keyframes float {
+      0% { transform: translateY(110%); }
+      100% { transform: translateY(-140%); }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="topbar glass">
+      <div class="title">
+        <h1>韓国みやげ回収ミッション</h1>
+        <p>和真へのお礼を伝える、ちょっとアホで楽しい完成版</p>
+      </div>
+      <div class="badge" id="scoreBadge">0 / 5 回収</div>
+    </div>
+
+    <div class="mission glass">
+      <div class="text">
+        いつきを左右に動かして、<b>辛ラーメン・韓国のり・ハニーバターチップ</b>を回収。<br>
+        <b>30秒のあいだに5個回収</b>できると、和真への爆笑お礼メッセージが解放されます。
+      </div>
+      <div class="items-need" aria-hidden="true">🍜 🍘 🧈</div>
+    </div>
+
+    <div class="game-shell" id="shell">
+      <div id="gameArea" aria-label="ゲームエリア">
+        <div class="k-flag"></div>
+        <div class="lane-text">KOREA SOUVENIR BONUS STAGE</div>
+      </div>
+
+      <div class="hud">
+        <div class="hud-card" id="speedText">のこり：30秒</div>
+        <div class="hud-card" id="tipText">目標：5個回収</div>
+      </div>
+
+      <div class="overlay show" id="startOverlay">
+        <div class="panel">
+          <div style="font-size:42px;">🇰🇷🎁😂</div>
+          <h2>和真ありがとうゲーム</h2>
+          <div class="lead">30秒ミッションをクリアすると、お礼メッセージが出ます。</div>
+          <div class="panel-actions single">
+            <button id="startBtn">ゲームスタート</button>
+          </div>
+          <div class="tiny">30秒のあいだに5個回収でクリアです。音はオフでも遊べます。スマホでそのまま開ける1ファイル版です。</div>
+        </div>
+      </div>
+
+      <div class="overlay" id="clearOverlay">
+        <div class="panel">
+          <div style="font-size:42px;">🎉🍜🍘🧈</div>
+          <h2>MISSION CLEAR</h2>
+          <div class="lead">30秒ミッション達成。お礼メッセージ解放です。</div>
+          <div class="message">
+            <p id="thanksMessage">和真〜！韓国のお土産ありがとう😂🇰🇷
+
+家で袋を開けた瞬間、我が家で韓国フェアが開幕しました。
+辛ラーメン、韓国のり、ハニーバターチップ…
+メンバーが強すぎて、もはや代表戦です。
+
+いつきは辛ラーメンを見て
+「これ…絶対うまいやつだ」
+と、グルメ評論家みたいな顔をしていました。
+まだ食べてないのに。
+
+ばあちゃんも横で
+「これは辛そうだな〜」
+と言いながら、たぶん一番先に手を出すポジションです。
+
+ハニーバターチップは、袋を見た時点で
+“すぐ消える”未来が見えました。
+辛ラーメンは卵＋ネギ＋チーズで完全体にして食べます🔥
+
+おかげで一時的に富岡家は韓国です。
+ほんとにありがとう！
+また今度、韓国の話も聞かせてください😂</p>
+          </div>
+          <div class="panel-actions">
+            <button class="secondary" id="copyBtn">お礼文をコピー</button>
+            <button id="shareBtn">LINEっぽく共有</button>
+            <button class="ghost" id="restartBtn">もう一回遊ぶ</button>
+          </div>
+          <div class="tiny">スマホで見切れにくいよう調整済み。コピーしてLINEで送るか、そのまま画面録画して送ってもウケます。</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="controls">
+      <button id="leftBtn">← 左へ</button>
+      <button class="secondary" id="dropBtn">ブースト</button>
+      <button id="rightBtn">右へ →</button>
+    </div>
+  </div>
+
+  <script>
+    const gameArea = document.getElementById('gameArea');
+    const shell = document.getElementById('shell');
+    const scoreBadge = document.getElementById('scoreBadge');
+    const speedText = document.getElementById('speedText');
+    const tipText = document.getElementById('tipText');
+    const startOverlay = document.getElementById('startOverlay');
+    const clearOverlay = document.getElementById('clearOverlay');
+    const startBtn = document.getElementById('startBtn');
+    const restartBtn = document.getElementById('restartBtn');
+    const copyBtn = document.getElementById('copyBtn');
+    const shareBtn = document.getElementById('shareBtn');
+    const leftBtn = document.getElementById('leftBtn');
+    const rightBtn = document.getElementById('rightBtn');
+    const dropBtn = document.getElementById('dropBtn');
+    const thanksMessage = document.getElementById('thanksMessage').innerText;
+
+    let areaW = 0;
+    let areaH = 0;
+    let playerX = 0;
+    let playerW = 72;
+    let score = 0;
+    let lastSpawn = 0;
+    let spawnEvery = 1700;
+    let running = false;
+    let startTime = 0;
+    let timeLimit = 30000;
+    let targetScore = 5;
+    let rafId = null;
+    let boostMode = false;
+    let touchStartX = null;
+    let audioCtx = null;
+
+    const items = [
+      { emoji: '🍜', label: '辛ラーメン' },
+      { emoji: '🍘', label: '韓国のり' },
+      { emoji: '🧈', label: 'ハニーバターチップ' }
+    ];
+    const falling = [];
+    let playerEl = null;
+
+    function ensureAudio() {
+      if (!audioCtx) {
+        try {
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        } catch (e) {}
+      }
+    }
+
+    function beep(type = 'catch') {
+      if (!audioCtx) return;
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      if (type === 'catch') {
+        osc.frequency.setValueAtTime(620, now);
+        osc.frequency.exponentialRampToValueAtTime(880, now + 0.08);
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.exponentialRampToValueAtTime(0.08, now + 0.01);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.14);
+      } else if (type === 'clear') {
+        osc.frequency.setValueAtTime(523, now);
+        osc.frequency.exponentialRampToValueAtTime(1046, now + 0.24);
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.exponentialRampToValueAtTime(0.11, now + 0.01);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.32);
+      } else {
+        osc.frequency.setValueAtTime(380, now);
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.exponentialRampToValueAtTime(0.06, now + 0.01);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.08);
+      }
+      osc.type = type === 'clear' ? 'triangle' : 'sine';
+      osc.start(now);
+      osc.stop(now + 0.35);
+    }
+
+    function resizeGame() {
+      const rect = shell.getBoundingClientRect();
+      areaW = rect.width;
+      areaH = rect.height;
+      if (playerEl) {
+        playerX = Math.min(Math.max(playerX, 0), areaW - playerW);
+        updatePlayer();
+      }
+    }
+
+    function createPlayer() {
+      if (playerEl) playerEl.remove();
+      playerEl = document.createElement('div');
+      playerEl.className = 'player';
+      playerEl.innerHTML = '👦<div class="player-label">いつき出動中</div>';
+      gameArea.appendChild(playerEl);
+      playerX = (areaW - playerW) / 2;
+      updatePlayer();
+    }
+
+    function updatePlayer() {
+      if (!playerEl) return;
+      playerEl.style.left = playerX + 'px';
+      playerEl.style.transform = boostMode ? 'translateY(-4px) scale(1.04)' : 'translateY(0) scale(1)';
+    }
+
+    function move(dir) {
+      if (!running) return;
+      const step = boostMode ? 54 : 34;
+      playerX += dir * step;
+      playerX = Math.max(0, Math.min(areaW - playerW, playerX));
+      updatePlayer();
+      beep('move');
+    }
+
+    function updateScore() {
+      scoreBadge.textContent = `${score} / ${targetScore} 回収`;
+      const remain = Math.max(0, Math.ceil((timeLimit - (performance.now() - startTime)) / 1000));
+      speedText.textContent = `のこり：${remain}秒`;
+    }
+
+    function spawnItem() {
+      const base = items[Math.floor(Math.random() * items.length)];
+      const el = document.createElement('div');
+      el.className = 'item';
+      el.textContent = base.emoji;
+      const x = Math.random() * (areaW - 58);
+      const y = -62;
+      const speed = 1.5 + Math.random() * 0.8 + (boostMode ? 0.15 : 0);
+      el.style.left = x + 'px';
+      el.style.top = y + 'px';
+      gameArea.appendChild(el);
+      falling.push({ el, x, y, speed, label: base.label, emoji: base.emoji });
+    }
+
+    function showPop(text, x, y) {
+      const el = document.createElement('div');
+      el.className = 'pop';
+      el.textContent = text;
+      el.style.left = x + 'px';
+      el.style.top = y + 'px';
+      gameArea.appendChild(el);
+      setTimeout(() => el.remove(), 700);
+    }
+
+    function confettiBurst() {
+      const colors = ['#ff5f87', '#ffb44d', '#6f7cff', '#59b6ff', '#7cd992', '#ffd95e'];
+      for (let i = 0; i < 34; i++) {
+        const c = document.createElement('div');
+        c.className = 'confetti';
+        c.style.left = (Math.random() * areaW) + 'px';
+        c.style.top = '-20px';
+        c.style.background = colors[Math.floor(Math.random() * colors.length)];
+        c.style.setProperty('--dx', `${(Math.random() * 200 - 100).toFixed(0)}px`);
+        gameArea.appendChild(c);
+        setTimeout(() => c.remove(), 1250);
+      }
+    }
+
+    function collision(item) {
+      const playerTop = areaH - 18 - 72;
+      const playerBottom = areaH - 18;
+      return !(item.x + 58 < playerX || item.x > playerX + playerW || item.y + 58 < playerTop || item.y > playerBottom);
+    }
+
+    function clearGameObjects() {
+      for (const obj of falling) obj.el.remove();
+      falling.length = 0;
+      [...gameArea.querySelectorAll('.pop, .confetti, .floating-emoji')].forEach(el => el.remove());
+    }
+
+    function makeFloatingBg() {
+      const emojis = ['🍜','🍘','🧈','🇰🇷','✨'];
+      for (let i = 0; i < 8; i++) {
+        const el = document.createElement('div');
+        el.className = 'floating-emoji';
+        el.textContent = emojis[i % emojis.length];
+        el.style.left = (Math.random() * 100) + '%';
+        el.style.animationDuration = (8 + Math.random() * 7) + 's';
+        el.style.animationDelay = (-Math.random() * 8) + 's';
+        gameArea.appendChild(el);
+      }
+    }
+
+    function gameLoop(ts) {
+      if (!running) return;
+      if (!lastSpawn) lastSpawn = ts;
+      if (ts - lastSpawn > Math.max(900, spawnEvery - (boostMode ? 120 : 0))) {
+        spawnItem();
+        lastSpawn = ts;
+      }
+
+      const elapsed = ts - startTime;
+      const remain = Math.max(0, Math.ceil((timeLimit - elapsed) / 1000));
+      speedText.textContent = `のこり：${remain}秒`;
+      if (elapsed >= timeLimit) {
+        if (score >= targetScore) {
+          finishGame();
+        } else {
+          failGame();
+        }
+        return;
+      }
+
+      for (let i = falling.length - 1; i >= 0; i--) {
+        const obj = falling[i];
+        obj.y += obj.speed + (boostMode ? 0.55 : 0);
+        obj.el.style.top = obj.y + 'px';
+        if (collision(obj)) {
+          const shout = ['ナイス！','回収！','うますぎ！','韓国フェア！'][Math.floor(Math.random()*4)];
+          showPop(shout, obj.x, obj.y);
+          beep('catch');
+          obj.el.remove();
+          falling.splice(i, 1);
+          score += 1;
+          updateScore();
+          tipText.textContent = `回収：${obj.label}`;
+          if (score >= targetScore) {
+            tipText.textContent = '目標達成！30秒たつとクリア！';
+          }
+        } else if (obj.y > areaH + 70) {
+          obj.el.remove();
+          falling.splice(i, 1);
+        }
+      }
+      rafId = requestAnimationFrame(gameLoop);
+    }
+
+    function startGame() {
+      ensureAudio();
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+      clearOverlay.classList.remove('show');
+      startOverlay.classList.remove('show');
+      clearGameObjects();
+      resizeGame();
+      createPlayer();
+      makeFloatingBg();
+      score = 0;
+      boostMode = false;
+      lastSpawn = 0;
+      startTime = performance.now();
+      updateScore();
+      tipText.textContent = '目標：5個回収';
+      running = true;
+      if (rafId) cancelAnimationFrame(rafId);
+      rafId = requestAnimationFrame(gameLoop);
+    }
+
+
+    function failGame() {
+      running = false;
+      if (rafId) cancelAnimationFrame(rafId);
+      tipText.textContent = '時間切れ！もう一回！';
+      setTimeout(() => {
+        alert(`時間切れ！ ${targetScore}個必要だけど、今回は${score}個でした。もう一回いこう😂`);
+        startOverlay.classList.add('show');
+      }, 120);
+    }
+
+    function finishGame() {
+      running = false;
+      if (rafId) cancelAnimationFrame(rafId);
+      beep('clear');
+      confettiBurst();
+      setTimeout(() => {
+        clearOverlay.classList.add('show');
+        const panel = clearOverlay.querySelector('.panel');
+        if (panel) panel.scrollTop = 0;
+      }, 420);
+    }
+
+
+    async function shareMessage() {
+      const text = thanksMessage + "\n\n※お礼を伝えるためだけにゲームまで作りました。";
+      if (navigator.share) {
+        try {
+          await navigator.share({
+            title: '和真ありがとうゲーム',
+            text
+          });
+          return;
+        } catch (e) {}
+      }
+      copyMessage();
+      tipText.textContent = '共有機能がないので、お礼文をコピーしました';
+    }
+
+    function copyMessage() {
+      navigator.clipboard.writeText(thanksMessage).then(() => {
+        copyBtn.textContent = 'コピー完了！';
+        setTimeout(() => copyBtn.textContent = 'お礼文をコピー', 1600);
+      }).catch(() => {
+        alert('コピーできなかったので、長押しでメッセージをコピーしてください。');
+      });
+    }
+
+    leftBtn.addEventListener('click', () => move(-1));
+    rightBtn.addEventListener('click', () => move(1));
+    dropBtn.addEventListener('pointerdown', () => {
+      boostMode = true;
+      tipText.textContent = 'ブースト中：素早く回収！';
+      updatePlayer();
+    });
+    dropBtn.addEventListener('pointerup', () => {
+      boostMode = false;
+      tipText.textContent = 'ヒント：左右ボタン or スワイプ';
+      updatePlayer();
+    });
+    dropBtn.addEventListener('pointercancel', () => {
+      boostMode = false;
+      updatePlayer();
+    });
+    startBtn.addEventListener('click', startGame);
+    restartBtn.addEventListener('click', startGame);
+    copyBtn.addEventListener('click', copyMessage);
+    shareBtn.addEventListener('click', shareMessage);
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowLeft') move(-1);
+      if (e.key === 'ArrowRight') move(1);
+      if (e.key === ' ' && running) {
+        e.preventDefault();
+        boostMode = true;
+        updatePlayer();
+        setTimeout(() => { boostMode = false; updatePlayer(); }, 250);
+      }
+    });
+
+    gameArea.addEventListener('touchstart', (e) => {
+      touchStartX = e.touches[0].clientX;
+    }, { passive: true });
+
+    gameArea.addEventListener('touchmove', (e) => {
+      if (touchStartX === null || !running) return;
+      const x = e.touches[0].clientX;
+      const dx = x - touchStartX;
+      if (Math.abs(dx) > 14) {
+        move(dx > 0 ? 1 : -1);
+        touchStartX = x;
+      }
+    }, { passive: true });
+
+    gameArea.addEventListener('touchend', () => {
+      touchStartX = null;
+    });
+
+    window.addEventListener('resize', resizeGame);
+    resizeGame();
+  </script>
+</body>
+</html>
